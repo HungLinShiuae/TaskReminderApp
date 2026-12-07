@@ -1,0 +1,14 @@
+//儲存Task的格式:用來儲存Task內容
+data class Task(
+    val task_name:String,
+    val task_content:String,
+    val task_time:Int
+)
+
+//畫面元件:[元件類型縮寫(2字)_元件名稱(功能)]
+//例:TextView、用來顯示時間。則[tv_clock]
+
+//固定傳送變數:用在Intent傳送來的包裹提取時會需要
+//const val TASK_NAME = "name"
+//const val TASK_CONTENT = "content"
+//const val TASK_TIME = "time"
