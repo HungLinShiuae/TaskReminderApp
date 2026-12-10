@@ -83,10 +83,11 @@ class MainActivity : AppCompatActivity() {
         rv_showTask.adapter = adapter//丟給清單去設定
         // 設定按鈕監聽器，使用 startForResult 前往 SecActivity
         bt_newTask.setOnClickListener {//按按鈕，跳去設定新的聯絡人
+
             //請實作EditActivity.kt
-            //val intent = Intent(this, EditActivity::class.java)
+            val intent = Intent(this, EditActivity::class.java)
             //啟動
-            //startForResult.launch(intent)
+            startForResult.launch(intent)
         }
     }
 
