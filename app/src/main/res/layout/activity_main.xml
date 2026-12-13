@@ -38,16 +38,33 @@
         app:layout_constraintEnd_toEndOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/tv_title"
         android:layout_marginTop="16dp"/>
-
+    <TextView
+        android:id="@+id/tv_weather"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="所在地天氣："
+        android:textSize="24sp"
+        app:layout_constraintStart_toStartOf="@id/tv_title"
+        app:layout_constraintTop_toBottomOf="@id/tv_clock"
+        android:layout_marginTop="16dp"/>
+    <TextView
+        android:id="@+id/tv_showWeather"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="天空/氣溫"
+        android:textSize="24sp"
+        app:layout_constraintEnd_toEndOf="@id/tv_title"
+        app:layout_constraintTop_toBottomOf="@id/tv_clock"
+        android:layout_marginTop="16dp" />
     <TextView
         android:id="@+id/tv_showTask"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="*******現在正存在任務*******"
+        android:text="**現在正存在任務**"
         android:textSize="24sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tv_clock"
+        app:layout_constraintTop_toBottomOf="@id/tv_weather"
         android:layout_marginTop="16dp"/>
 
     <androidx.recyclerview.widget.RecyclerView
