@@ -2,26 +2,33 @@ package com.example.taskreminderapp
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.Toast
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import android.widget.AdapterView
+import android.view.View
 
 class EditActivity : AppCompatActivity() {
 
     private lateinit var editTaskName: EditText
     private lateinit var editTaskContent: EditText
-    private lateinit var spinnerTime: Spinner
+
+    private lateinit var spinnerHour: Spinner
+    private lateinit var spinnerMinute: Spinner
+    private lateinit var spinnerSecond: Spinner
+
     private lateinit var btnSave: Button
 
-    //在此儲存每個選項對應的實際秒數
-    private val reminderValues = (30..300 step 30).toList()
+    private lateinit var tv_Timer: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,37 +37,20 @@ class EditActivity : AppCompatActivity() {
 
         editTaskName = findViewById(R.id.editTaskName)
         editTaskContent = findViewById(R.id.editContent)
-        spinnerTime = findViewById(R.id.spinner)
         btnSave = findViewById(R.id.bt_storeTaskList)
+        tv_Timer = findViewById(R.id.tv_Timer)
+        spinnerHour = findViewById(R.id.spinnerHour)
+        spinnerMinute = findViewById(R.id.spinnerMinute)
+        spinnerSecond = findViewById(R.id.spinnerSecond)
 
-        // 建立spinner選項
-        val timeOptions = ArrayList<String>()
+        setupSpinner(spinnerHour, 23)
+        setupSpinner(spinnerMinute, 59)
+        setupSpinner(spinnerSecond, 59)
 
-        for(seconds in reminderValues){
-            val minutes = seconds / 60
-            val remainingSeconds = seconds % 60
-
-            if(minutes == 0){
-                timeOptions.add("${remainingSeconds}秒")
-            } else if (remainingSeconds == 0){
-                timeOptions.add("${minutes}分鐘")
-            } else {
-                timeOptions.add("${minutes}分鐘 ${remainingSeconds}秒")
-            }
-        }
-
-        // 建立 ArrayAdapter(spinner)
-        val adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            timeOptions
-        )
-
-        adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        spinnerTime.adapter = adapter
+        //設定預設時間為30秒
+        spinnerHour.setSelection(0)
+        spinnerMinute.setSelection(0)
+        spinnerSecond.setSelection(30)
 
         //「儲存」按鈕的事件
         btnSave.setOnClickListener {
@@ -96,9 +86,24 @@ class EditActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // 在此取得spinner選擇的秒數
-            val position = spinnerTime.selectedItemPosition
-            val reminderSeconds = reminderValues[position]
+            // 在此取得spinner選擇的選項
+            val hours = spinnerHour.selectedItemPosition
+            val minutes = spinnerMinute.selectedItemPosition
+            val seconds = spinnerSecond.selectedItemPosition
+
+            //將選擇的時間轉換成秒數
+            val reminderSeconds = hours * 3600 + minutes * 60 + seconds
+
+            //判斷選擇時間是否低於30秒
+            if(reminderSeconds < 30) {
+                Toast.makeText(
+                    this,
+                    "提醒時間不得低於30秒!!!",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                return@setOnClickListener
+            }
 
             val bundle = Bundle()
             bundle.putString(TASK_NAME, taskName)
@@ -119,10 +124,77 @@ class EditActivity : AppCompatActivity() {
             finish()
         }
 
+        //spinner事件監聽器
+        val timeListener = object : AdapterView.OnItemSelectedListener {
+
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                updateTimer()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {
+
+            }
+        }
+
+        spinnerHour.onItemSelectedListener = timeListener
+        spinnerMinute.onItemSelectedListener = timeListener
+        spinnerSecond.onItemSelectedListener = timeListener
+
+        updateTimer()
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
+        }
+    }
+
+    //建立spinner選項
+    private fun setupSpinner(spinner: Spinner, maxValue: Int){
+        val options = ArrayList<String>()
+
+        for(i in 0..maxValue){
+            options.add(i.toString().padStart(2, '0'))
+        }
+
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            options
+        )
+
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        spinner.adapter = adapter
+    }
+
+    //讀取選項實時更新時間
+    private fun updateTimer() {
+
+        val hours = spinnerHour.selectedItemPosition
+        val minutes = spinnerMinute.selectedItemPosition
+        val seconds = spinnerSecond.selectedItemPosition
+
+        tv_Timer.text = String.format(
+            "%02d:%02d:%02d",
+            hours,
+            minutes,
+            seconds
+        )
+
+        val totalSeconds = hours * 3600 + minutes * 60 + seconds
+
+        if(totalSeconds < 30) {
+            tv_Timer.setTextColor(Color.RED)
+        } else {
+            tv_Timer.setTextColor(Color.BLACK)
         }
     }
 }
