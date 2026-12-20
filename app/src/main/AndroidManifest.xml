@@ -29,6 +29,13 @@
             android:name=".EditActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".ReminderService"
+            android:enabled="true"
+            android:exported="true" />
+
+
     </application>
 
 </manifest>
