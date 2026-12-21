@@ -14,15 +14,6 @@ import androidx.core.view.WindowInsetsCompat
 
 class EditActivity : AppCompatActivity() {
 
-    // ★新增：讓 MainActivity 和 EditActivity 共用資料名稱
-    companion object {
-        const val TASK_NAME = "TASK_NAME"
-        const val TASK_CONTENT = "TASK_CONTENT"
-        const val TASK_TIME = "TASK_TIME"
-        const val TASK_ID = "TASK_ID"
-        const val IS_EDIT = "IS_EDIT"
-    }
-
     private lateinit var editTaskName: EditText
     private lateinit var editTaskContent: EditText
 
@@ -155,7 +146,7 @@ class EditActivity : AppCompatActivity() {
         spinnerSecond.onItemSelectedListener = timeListener
 
         updateTimer()
-
+        /*EditActivity.kt
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 
@@ -167,7 +158,7 @@ class EditActivity : AppCompatActivity() {
             )
 
             insets
-        }
+        }*/
     }
 
     // 原本建立 Spinner 選項
@@ -211,7 +202,7 @@ class EditActivity : AppCompatActivity() {
         if (totalSeconds < 30) {
             tv_Timer.setTextColor(Color.RED)
         } else {
-            tv_Timer.setTextColor(Color.BLACK)
+            tv_Timer.setTextColor(Color.parseColor("#808080"))
         }
     }
 }

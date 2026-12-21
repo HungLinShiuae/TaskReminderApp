@@ -35,6 +35,55 @@ class MainActivity : AppCompatActivity() {
     // ★新增：Receiver 註冊狀態
     private var receiverRegistered = false
 
+    // 接收從 SecActivity 修改後回傳的任務資料
+    private val secTaskLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+
+            if (result.resultCode == Activity.RESULT_OK) {
+
+                val data = result.data
+                    ?: return@registerForActivityResult
+
+                val taskId = data.getStringExtra(TASK_ID)
+                    ?: return@registerForActivityResult
+
+                val taskName = data.getStringExtra(TASK_NAME)
+                    ?: return@registerForActivityResult
+
+                val taskContent = data.getStringExtra(TASK_CONTENT)
+                    ?: return@registerForActivityResult
+
+                val taskTime = data.getIntExtra(TASK_TIME, 30)
+
+                val index = tasks.indexOfFirst {
+                    it.task_id == taskId
+                }
+
+                if (index != -1) {
+
+                    val updatedTask = Task(
+                        task_name = taskName,
+                        task_content = taskContent,
+                        task_time = taskTime,
+                        task_id = taskId
+                    )
+
+                    // 更新原本任務
+                    tasks[index] = updatedTask
+
+                    // 更新 RecyclerView
+                    adapter.notifyItemChanged(index)
+
+                    // 重新開始倒數
+                    sendTaskToService(updatedTask)
+
+                    showingDialogs.remove(taskId)
+                }
+            }
+        }
+
     // ★新增：接收 EditActivity 回傳資料
     private val editTaskLauncher =
         registerForActivityResult(
@@ -46,17 +95,17 @@ class MainActivity : AppCompatActivity() {
                 val data = result.data ?: return@registerForActivityResult
 
                 val taskName =
-                    data.getStringExtra(EditActivity.TASK_NAME)
+                    data.getStringExtra(TASK_NAME)
                         ?: return@registerForActivityResult
 
                 val taskContent =
-                    data.getStringExtra(EditActivity.TASK_CONTENT)
+                    data.getStringExtra(TASK_CONTENT)
                         ?: return@registerForActivityResult
 
                 val taskTime =
-                    data.getIntExtra(EditActivity.TASK_TIME, 30)
+                    data.getIntExtra(TASK_TIME, 30)
 
-                val taskId = data.getStringExtra(EditActivity.TASK_ID)
+                val taskId = data.getStringExtra(TASK_ID)
 
                 if (taskId != null) {
 
@@ -166,21 +215,14 @@ class MainActivity : AppCompatActivity() {
         linearLayoutManager.orientation = LinearLayoutManager.VERTICAL
         rv_showTask.layoutManager = linearLayoutManager
 
-        // 原本測試用任務
-        val task1 = Task(
-            task_name = "Android 作業",
-            task_content = "完成 RecyclerView",
-            task_time = 635
-        )
-
+        /*原本測試用任務*/
         val task2 = Task(
             task_name = "計算機結構",
             task_content = "複習 Pipeline",
             task_time = 30
         )
-
-        tasks.add(task1)
         tasks.add(task2)
+
 
         // 原本容器變數
         adapter = TaskAdapter(tasks) { item ->
@@ -191,11 +233,12 @@ class MainActivity : AppCompatActivity() {
                 SecActivity::class.java
             )
 
-            i.putExtra(EditActivity.TASK_NAME, item.task_name)
-            i.putExtra(EditActivity.TASK_CONTENT, item.task_content)
-            i.putExtra(EditActivity.TASK_TIME, item.task_time)
+            i.putExtra(TASK_NAME, item.task_name)
+            i.putExtra(TASK_CONTENT, item.task_content)
+            i.putExtra(TASK_TIME, item.task_time)
+            i.putExtra(TASK_ID, item.task_id)
 
-            startActivity(i)
+            secTaskLauncher.launch(i)
         }
 
         rv_showTask.adapter = adapter
@@ -239,11 +282,11 @@ class MainActivity : AppCompatActivity() {
 
                 val intent = Intent(this, EditActivity::class.java)
 
-                intent.putExtra(EditActivity.IS_EDIT, true)
-                intent.putExtra(EditActivity.TASK_ID, task.task_id)
-                intent.putExtra(EditActivity.TASK_NAME, task.task_name)
-                intent.putExtra(EditActivity.TASK_CONTENT, task.task_content)
-                intent.putExtra(EditActivity.TASK_TIME, task.task_time)
+                intent.putExtra(IS_EDIT, true)
+                intent.putExtra(TASK_ID, task.task_id)
+                intent.putExtra(TASK_NAME, task.task_name)
+                intent.putExtra(TASK_CONTENT, task.task_content)
+                intent.putExtra(TASK_TIME, task.task_time)
 
                 editTaskLauncher.launch(intent)
             }
