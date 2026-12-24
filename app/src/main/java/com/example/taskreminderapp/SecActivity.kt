@@ -53,10 +53,8 @@ class SecActivity : AppCompatActivity() {
         tv_secShowTaskContent.text = task_content
         tv_secShowTaskTime.text = taskTime(task_time)
         bt_rewriteTask.setOnClickListener {
-
             val i = Intent(this, EditActivity::class.java)
-
-            i.putExtra(IS_EDIT, true)
+            i.putExtra(TASK_EDIT, true)
             i.putExtra(TASK_ID, task_id)
             i.putExtra(TASK_NAME, task_name)
             i.putExtra(TASK_CONTENT, task_content)

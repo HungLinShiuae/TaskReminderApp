@@ -1,5 +1,6 @@
 package com.example.taskreminderapp
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -124,16 +125,32 @@ class TaskAdapter(
             taskClickListener
         ) { deleteItem ->
 
-            // 原本刪除指定資料的方式
             val deletePosition = data.indexOf(deleteItem)
 
             if (deletePosition != -1) {
 
+                // ★新增：通知 ReminderService 結束任務
+                val intent = Intent(
+                    holder.itemView.context,
+                    ReminderService::class.java
+                ).apply {
+                    action = ReminderService.ACTION_FINISH
+
+                    putExtra(
+                        ReminderService.EXTRA_TASK_ID,
+                        deleteItem.task_id
+                    )
+                }
+
+                holder.itemView.context.startService(intent)
+
+                // 原本刪除 RecyclerView 任務
                 data.removeAt(deletePosition)
 
-                // ★新增：同步刪除倒數資料
+                // 刪除 Adapter 中的倒數資料
                 remainingTimes.remove(deleteItem.task_id)
 
+                // 更新 RecyclerView
                 notifyItemRemoved(deletePosition)
             }
         }
