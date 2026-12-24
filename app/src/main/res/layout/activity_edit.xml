@@ -6,185 +6,184 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:padding="32dp"
+    android:background="#FAF9F6"
     tools:context=".EditActivity">
 
-    <!-- 可滑動的任務設定區域 -->
-    <ScrollView
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="16dp"
-        android:fillViewport="true"
-
+    <!--名稱-->
+    <TextView
+        android:id="@+id/tv_editTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="任務資料："
+        android:textSize="24sp"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
+        android:layout_marginTop="32dp"/>
+
+    <TextView
+        android:id="@+id/tv_editTaskName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12sp"
+        android:text="名稱："
+        android:textSize="20sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_editTitle"
+        android:layout_marginTop="16dp"/>
+
+    <TextView
+        android:id="@+id/tv_editTaskContent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="20sp"
+        android:layout_marginTop="14dp"
+        android:text="內容："
+        app:layout_constraintTop_toBottomOf="@+id/tv_editTaskName"
+        app:layout_constraintStart_toStartOf="@+id/tv_editTaskName"/>
+
+    <TextView
+        android:id="@+id/tv_editTimeReminder"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="20sp"
+        android:layout_marginTop="14dp"
+        android:text="提醒時間："
+        app:layout_constraintTop_toBottomOf="@+id/tv_editTaskContent"
+        app:layout_constraintStart_toStartOf="@+id/tv_editTaskContent"/>
+
+    <TextView
+        android:id="@+id/tv_setTimeRule"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textSize="24sp"
+        android:gravity="center_horizontal"
+        android:textColor="#FF0000"
+        android:text="※提醒時間不得低於30秒※"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/bt_storeTaskList">
+        app:layout_constraintBottom_toTopOf="@+id/bt_storeTaskList"/>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+    <TextView
+        android:id="@+id/tv_currentTime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textSize="24sp"
+        android:gravity="center"
+        android:text="目前設定的提醒時間"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_setTimeRule"/>
 
-            <!-- 頁面標題 -->
-            <TextView
-                android:id="@+id/tv_editTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:text="任務資料設定"
-                android:textSize="24sp"
-                android:gravity="center" />
+    <TextView
+        android:id="@+id/tv_Timer"
+        android:layout_width="270sp"
+        android:layout_height="wrap_content"
+        android:textColor="#808080"
+        android:text="00:00:00"
+        android:textSize="48sp"
+        android:textStyle="bold"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/timeLayout"
+        app:layout_constraintStart_toStartOf="parent"/>
 
-            <!-- 任務名稱與編輯 -->
-            <TextView
-                android:id="@+id/tv_editTaskName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="任務名稱："
-                android:textSize="20sp" />
-
-            <EditText
-                android:id="@+id/editTaskName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:hint="請輸入任務名稱"
-                android:textSize="20sp"
-                android:inputType="text" />
-
-            <!-- 任務內容與編輯 -->
-            <TextView
-                android:id="@+id/tv_editTaskContent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="任務內容："
-                android:textSize="20sp" />
-
-            <EditText
-                android:id="@+id/editContent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:hint="請輸入任務內容"
-                android:textSize="20sp"
-                android:inputType="text" />
-
-            <!-- 提醒時間 -->
-            <TextView
-                android:id="@+id/tv_editTimeReminder"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="提醒時間："
-                android:textSize="20sp" />
-
-            <!-- 三個 Spinner，分別設定小時/分鐘/秒 -->
-            <LinearLayout
-                android:id="@+id/timeLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <Spinner
-                    android:id="@+id/spinnerHour"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:layout_weight="1"
-                    android:spinnerMode="dropdown" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="時"
-                    android:textSize="18sp" />
-
-                <Spinner
-                    android:id="@+id/spinnerMinute"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:layout_weight="1"
-                    android:spinnerMode="dropdown" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="分"
-                    android:textSize="18sp" />
-
-                <Spinner
-                    android:id="@+id/spinnerSecond"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:layout_weight="1"
-                    android:spinnerMode="dropdown" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="秒"
-                    android:textSize="18sp" />
-
-            </LinearLayout>
-
-            <!-- 提醒時間限制 -->
-            <TextView
-                android:id="@+id/tv_setTimeRule"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="※提醒時間不得低於30秒"
-                android:textColor="#FF0000"
-                android:textSize="16sp"
-                android:gravity="center" />
-
-            <!-- 目前設定時間標題與時間顯示 -->
-            <TextView
-                android:id="@+id/tv_currentTime"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="目前設定的提醒時間"
-                android:textSize="20sp"
-                android:gravity="center" />
-
-            <TextView
-                android:id="@+id/tv_Timer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="00:00:30"
-                android:textSize="36sp"
-                android:textStyle="bold"
-                android:fontFamily="monospace"
-                android:gravity="center" />
-
-        </LinearLayout>
-
-    </ScrollView>
-
-    <!-- 「儲存」按鈕 -->
-    <Button
-        android:id="@+id/bt_storeTaskList"
+    <!--填寫內容-->
+    <EditText
+        android:id="@+id/editTaskName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="32dp"
-        android:text="儲存"
-        android:textSize="24sp"
+        android:textSize="20sp"
+        android:hint="請輸入名稱"
+        android:inputType="text"
+        app:layout_constraintTop_toTopOf="@id/tv_editTaskName"
+        app:layout_constraintBottom_toBottomOf="@id/tv_editTaskName"
+        app:layout_constraintStart_toEndOf="@+id/tv_editTaskName"
+        app:layout_constraintEnd_toEndOf="parent"/>
 
+    <EditText
+        android:id="@+id/editContent"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:textSize="20sp"
+        android:inputType="text"
+        android:hint="請輸入內容"
+        app:layout_constraintTop_toTopOf="@id/tv_editTaskContent"
+        app:layout_constraintBottom_toBottomOf="@id/tv_editTaskContent"
+        app:layout_constraintStart_toEndOf="@+id/tv_editTaskContent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <!--填寫時間-->
+    <LinearLayout
+        android:id="@+id/timeLayout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        app:layout_constraintTop_toBottomOf="@id/tv_editTimeReminder"
+        app:layout_constraintStart_toStartOf="@id/tv_Timer"
+        app:layout_constraintEnd_toEndOf="@id/tv_Timer">
+
+        <Spinner
+            android:id="@+id/spinnerHour"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="7"
+            android:spinnerMode="dropdown" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:text="時"
+            android:textSize="16sp" />
+
+        <Spinner
+            android:id="@+id/spinnerMinute"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="7"
+            android:spinnerMode="dropdown" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:text="分"
+            android:textSize="16sp" />
+
+        <Spinner
+            android:id="@+id/spinnerSecond"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="7"
+            android:spinnerMode="dropdown" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:text="秒"
+            android:textSize="16sp" />
+
+    </LinearLayout>
+
+    <!--按鈕:儲存-->
+    <Button
+        android:id="@+id/bt_storeTaskList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="儲存任務"
+        android:textSize="24sp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_marginBottom="32dp"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -6,7 +6,8 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="40dp"
+    android:padding="32dp"
+    android:background="#FAF9F6"
     tools:context=".MainActivity">
 
     <TextView
@@ -19,6 +20,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         android:layout_marginTop="32dp"/>
+
     <TextView
         android:id="@+id/tv_clock"
         android:layout_width="wrap_content"
@@ -36,17 +38,19 @@
         android:text="00:00:00"
         android:textSize="24sp"
         app:layout_constraintEnd_toEndOf="@id/tv_title"
-        app:layout_constraintTop_toBottomOf="@id/tv_title"
-        android:layout_marginTop="16dp"/>
+        app:layout_constraintTop_toTopOf="@id/tv_clock"
+        app:layout_constraintBottom_toBottomOf="@id/tv_clock"/>
+
     <TextView
         android:id="@+id/tv_weather"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="所在地天氣："
+        android:text="現在天氣："
         android:textSize="24sp"
         app:layout_constraintStart_toStartOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/tv_clock"
         android:layout_marginTop="16dp"/>
+
     <TextView
         android:id="@+id/tv_showWeather"
         android:layout_width="wrap_content"
@@ -54,13 +58,14 @@
         android:text="天空/氣溫"
         android:textSize="24sp"
         app:layout_constraintEnd_toEndOf="@id/tv_title"
-        app:layout_constraintTop_toBottomOf="@id/tv_clock"
-        android:layout_marginTop="16dp" />
+        app:layout_constraintTop_toTopOf="@id/tv_weather"
+        app:layout_constraintBottom_toBottomOf="@id/tv_weather"/>
+
     <TextView
         android:id="@+id/tv_showTask"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="**現在正存在任務**"
+        android:text="※現在正存在任務※"
         android:textSize="24sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -73,9 +78,8 @@
         android:layout_height="0dp"
         app:layout_constraintTop_toBottomOf="@id/tv_showTask"
         app:layout_constraintBottom_toTopOf="@id/bt_newTask"
-        app:layout_constraintStart_toStartOf="@id/tv_showTask"
-        app:layout_constraintEnd_toEndOf="@id/tv_showTask"
-        android:layout_marginTop="16dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginBottom="16dp">
     </androidx.recyclerview.widget.RecyclerView>
 

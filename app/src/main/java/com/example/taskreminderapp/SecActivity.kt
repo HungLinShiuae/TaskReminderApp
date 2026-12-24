@@ -1,14 +1,35 @@
 package com.example.taskreminderapp
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class SecActivity : AppCompatActivity() {
+    // 接收 EditActivity 修改完成後的結果
+    private val editTaskLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+
+            if (result.resultCode == Activity.RESULT_OK) {
+
+                val data = result.data
+                    ?: return@registerForActivityResult
+
+                // 將修改結果傳回 MainActivity
+                setResult(Activity.RESULT_OK, data)
+
+                // 關閉 SecActivity，直接返回主畫面
+                finish()
+            }
+        }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -27,11 +48,19 @@ class SecActivity : AppCompatActivity() {
             intent.getStringExtra(TASK_CONTENT) ?: ""
         val task_time =
             intent.getIntExtra(TASK_TIME, 0)
+        val task_id = intent.getStringExtra(TASK_ID)
         tv_secShowTaskName.text = task_name
         tv_secShowTaskContent.text = task_content
         tv_secShowTaskTime.text = taskTime(task_time)
         bt_rewriteTask.setOnClickListener {
-            // 修改任務功能之後再加入
+            val i = Intent(this, EditActivity::class.java)
+            i.putExtra(TASK_EDIT, true)
+            i.putExtra(TASK_ID, task_id)
+            i.putExtra(TASK_NAME, task_name)
+            i.putExtra(TASK_CONTENT, task_content)
+            i.putExtra(TASK_TIME, task_time)
+
+            editTaskLauncher.launch(i)
         }
     }
     private fun taskTime(task_time: Int): String {
