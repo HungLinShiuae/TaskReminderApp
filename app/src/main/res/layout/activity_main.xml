@@ -7,6 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="32dp"
+    android:background="#FAF9F6"
     tools:context=".MainActivity">
 
     <TextView
@@ -44,7 +45,7 @@
         android:id="@+id/tv_weather"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="所在地天氣："
+        android:text="現在天氣："
         android:textSize="24sp"
         app:layout_constraintStart_toStartOf="@id/tv_title"
         app:layout_constraintTop_toBottomOf="@id/tv_clock"
@@ -79,7 +80,6 @@
         app:layout_constraintBottom_toTopOf="@id/bt_newTask"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="16dp"
         android:layout_marginBottom="16dp">
     </androidx.recyclerview.widget.RecyclerView>
 

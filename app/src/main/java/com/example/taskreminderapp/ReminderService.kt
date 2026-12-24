@@ -14,7 +14,6 @@ class ReminderService : Service() {
     companion object {
 
         const val EXTRA_TASK_ID = "extra_task_id"
-
         // 任務資料
         const val TASK_NAME = "extra_task_name"
         const val TASK_CONTENT = "extra_task_content"

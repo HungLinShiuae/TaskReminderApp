@@ -47,7 +47,7 @@ class EditActivity : AppCompatActivity() {
         setupSpinner(spinnerSecond, 59)
 
         // ★新增：判斷是否為修改模式
-        isEditMode = intent.getBooleanExtra(IS_EDIT, false)
+        isEditMode = intent.getBooleanExtra(TASK_EDIT, false)
 
         if (isEditMode) {
 
