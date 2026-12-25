@@ -39,6 +39,7 @@ class ReminderService : Service() {
         val taskId: String,
         val taskName: String,
         val taskContent: String,
+        val duration: Long,
         var endTime: Long,
         var previousRemaining: Long,
         var nextHourlyReminderAt: Long,
@@ -64,12 +65,8 @@ class ReminderService : Service() {
     // 秒數提醒
     private val secondMilestones = listOf(
         30 * 1000,
-        15 * 1000,
-        10 * 1000,
-        5 * 1000
+        10 * 1000
     )
-
-
     override fun onCreate() {
         super.onCreate()
     }
@@ -196,7 +193,7 @@ class ReminderService : Service() {
                 }
 
                 // ==============================
-                // ④ 秒數提醒：30、15、10、5 秒
+                // ④ 秒數提醒：30、10 秒
                 // ==============================
                 for (milestone in secondMilestones) {
                     if (
@@ -234,7 +231,7 @@ class ReminderService : Service() {
         when (intent.action) {
 
             // ==============================
-            // 延後 5 分鐘
+            // 重新倒數
             // ==============================
             ACTION_DELAY -> {
 
@@ -244,8 +241,8 @@ class ReminderService : Service() {
 
                     val now = SystemClock.elapsedRealtime()
 
-                    task.endTime = now + 5 * 60 * 1000L
-                    task.previousRemaining = 5 * 60 * 1000L
+                    task.endTime = now + task.duration
+                    task.previousRemaining = task.duration
                     task.nextHourlyReminderAt =
                         now + 60 * 60 * 1000L
 
@@ -255,7 +252,7 @@ class ReminderService : Service() {
 
                     Log.d(
                         "ReminderService",
-                        "${task.taskName} 已延後 5 分鐘"
+                        "${task.taskName} 已延後相同時間"
                     )
 
                     startCountdown()
@@ -307,6 +304,7 @@ class ReminderService : Service() {
                     taskId = taskId,
                     taskName = taskName,
                     taskContent = taskContent,
+                    duration = duration,
                     endTime = now + duration,
                     previousRemaining = duration,
                     nextHourlyReminderAt =
