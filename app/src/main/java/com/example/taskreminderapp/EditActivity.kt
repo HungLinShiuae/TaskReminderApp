@@ -12,7 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-class EditActivity : AppCompatActivity() {
+class EditActivity : BaseActivity() {
 
     private lateinit var editTaskName: EditText
     private lateinit var editTaskContent: EditText
@@ -27,6 +27,9 @@ class EditActivity : AppCompatActivity() {
     // ★新增：記錄是否正在修改原任務
     private var taskId: String? = null
     private var isEditMode = false
+
+    // *新增*
+    private val deferredTasks = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -161,6 +164,22 @@ class EditActivity : AppCompatActivity() {
         }*/
     }
 
+    // *新增*
+    override fun onReminderChanged() {
+
+        if (isEditMode) {
+
+            val exists = ReminderState.tasks.any {
+                it.task_id == taskId
+            }
+
+            if (!exists) {
+                setResult(Activity.RESULT_CANCELED)
+                finish()
+            }
+        }
+    }
+
     // 原本建立 Spinner 選項
     private fun setupSpinner(spinner: Spinner, maxValue: Int) {
 
@@ -204,6 +223,18 @@ class EditActivity : AppCompatActivity() {
         } else {
             tv_Timer.setTextColor(Color.parseColor("#808080"))
         }
+    }
+
+    // *新增*
+    override fun onResume() {
+        super.onResume()
+
+        onReminderChanged()
+    }
+
+    // *新增*
+    override fun isEditingTask(taskId: String): Boolean {
+        return isEditMode && this.taskId == taskId
     }
 }
 
