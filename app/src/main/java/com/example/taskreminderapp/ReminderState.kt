@@ -13,4 +13,6 @@ object ReminderState {
 
     // 記錄最新倒數時間
     val remainingTimes = HashMap<String, Int>()
+    // 記錄目前暫停的任務 ID
+    val pausedTasks = mutableSetOf<String>()
 }

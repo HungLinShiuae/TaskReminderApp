@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="32dp"
-    android:background="#FAF9F6"
+    android:background="#F5F5DC"
     tools:context=".EditActivity">
 
     <!--名稱-->
@@ -16,6 +16,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="任務資料："
+        android:textColor="#000000"
         android:textSize="24sp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -27,6 +28,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="12sp"
         android:text="名稱："
+        android:textColor="#000000"
         android:textSize="20sp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tv_editTitle"
@@ -37,6 +39,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textSize="20sp"
+        android:textColor="#000000"
         android:layout_marginTop="14dp"
         android:text="內容："
         app:layout_constraintTop_toBottomOf="@+id/tv_editTaskName"
@@ -48,6 +51,7 @@
         android:layout_height="wrap_content"
         android:textSize="20sp"
         android:layout_marginTop="14dp"
+        android:textColor="#000000"
         android:text="提醒時間："
         app:layout_constraintTop_toBottomOf="@+id/tv_editTaskContent"
         app:layout_constraintStart_toStartOf="@+id/tv_editTaskContent"/>
@@ -64,18 +68,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toTopOf="@+id/bt_storeTaskList"/>
-
-    <TextView
-        android:id="@+id/tv_currentTime"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:textSize="24sp"
-        android:gravity="center"
-        android:text="目前設定的提醒時間"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tv_setTimeRule"/>
 
     <TextView
         android:id="@+id/tv_Timer"
@@ -98,6 +90,7 @@
         android:layout_height="wrap_content"
         android:textSize="20sp"
         android:hint="請輸入名稱"
+        android:textColor="#000000"
         android:inputType="text"
         app:layout_constraintTop_toTopOf="@id/tv_editTaskName"
         app:layout_constraintBottom_toBottomOf="@id/tv_editTaskName"
@@ -110,6 +103,7 @@
         android:layout_height="wrap_content"
         android:textSize="20sp"
         android:inputType="text"
+        android:textColor="#000000"
         android:hint="請輸入內容"
         app:layout_constraintTop_toTopOf="@id/tv_editTaskContent"
         app:layout_constraintBottom_toBottomOf="@id/tv_editTaskContent"
@@ -140,6 +134,7 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:text="時"
+            android:textColor="#000000"
             android:textSize="16sp" />
 
         <Spinner
@@ -155,6 +150,7 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:text="分"
+            android:textColor="#000000"
             android:textSize="16sp" />
 
         <Spinner
@@ -170,6 +166,7 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:text="秒"
+            android:textColor="#000000"
             android:textSize="16sp" />
 
     </LinearLayout>

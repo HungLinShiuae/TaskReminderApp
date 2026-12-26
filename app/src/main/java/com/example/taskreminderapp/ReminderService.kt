@@ -224,7 +224,11 @@ class ReminderService : Service() {
             }
 
             // 還有未到期任務才繼續執行
-            if (activeTasks.values.any { !it.isExpired }) {
+            if (
+                activeTasks.values.any {
+                    !it.isExpired && it.pausedAt == 0L
+                }
+            ) {
                 handler.postDelayed(this, 1000)
             }
         }
@@ -244,7 +248,27 @@ class ReminderService : Service() {
 
             // 暫停：只記下時刻，倒數迴圈會跳過這個任務
             ACTION_PAUSE -> {
-                activeTasks[taskId]?.pausedAt = SystemClock.elapsedRealtime()
+
+                val task = activeTasks[taskId]
+
+                if (
+                    task != null &&
+                    !task.isExpired &&
+                    task.pausedAt == 0L
+                ) {
+
+                    task.pausedAt = SystemClock.elapsedRealtime()
+
+                    ReminderState.pausedTasks.add(taskId)
+
+                    if (
+                        activeTasks.values.none {
+                            !it.isExpired && it.pausedAt == 0L
+                        }
+                    ) {
+                        handler.removeCallbacks(countdownRunnable)
+                    }
+                }
             }
 
             // 繼續：到期時間和小時提醒時刻，依暫停長度往後移
@@ -256,6 +280,7 @@ class ReminderService : Service() {
                     task.endTime += gap
                     task.nextHourlyReminderAt += gap
                     task.pausedAt = 0L
+                    ReminderState.pausedTasks.remove(taskId)
                     startCountdown()
                 }
             }
@@ -279,6 +304,9 @@ class ReminderService : Service() {
                     task.remindedMinuteMilestones.clear()
                     task.remindedSecondMilestones.clear()
                     task.isExpired = false
+                    // 重新倒數時解除暫停
+                    task.pausedAt = 0L
+                    ReminderState.pausedTasks.remove(taskId)
 
                     // *新增: 任務成功延後，應清除原本的到期紀錄
                     ReminderState.expiredTasks.remove(taskId)
@@ -298,10 +326,11 @@ class ReminderService : Service() {
             ACTION_FINISH -> {
 
                 activeTasks.remove(taskId)
+                // 清除暫停狀態
+                ReminderState.pausedTasks.remove(taskId)
+                ReminderState.remainingTimes.remove(taskId)
 
                 // *新增: 結束任務時，應清除原本的到期紀錄
-                ReminderState.expiredTasks.remove(taskId)
-                // *
                 ReminderState.expiredTasks.remove(taskId)
 
                 Log.d(
