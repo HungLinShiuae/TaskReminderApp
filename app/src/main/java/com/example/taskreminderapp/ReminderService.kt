@@ -82,7 +82,7 @@ class ReminderService : Service() {
 
         val channel = NotificationChannel(
             channelId,
-            "任務倒數服務",
+            "黃番茄||任務倒數服務",
             NotificationManager.IMPORTANCE_LOW
         )
 
@@ -94,8 +94,8 @@ class ReminderService : Service() {
         val notification =
             NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle("TaskReminderApp")
-                .setContentText("任務提醒服務執行中")
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText("背景服務執行中")
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build()

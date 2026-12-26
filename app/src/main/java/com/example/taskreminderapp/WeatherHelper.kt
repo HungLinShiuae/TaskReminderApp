@@ -11,7 +11,6 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.util.Locale
-
 class WeatherHelper {
     private val client = OkHttpClient()
     private val gson = Gson()
@@ -116,60 +115,46 @@ class WeatherHelper {
         longitude: Double,
         callback: (StationData?, String?) -> Unit
     ) {
-
         val url = (
                 "https://opendata.cwa.gov.tw/api/v1/rest/datastore/$apiId"
                 ).toHttpUrl().newBuilder()
             .addQueryParameter("Authorization", API_KEY)
             .addQueryParameter("format", "JSON")
             .build()
-
         val request = Request.Builder()
             .url(url)
             .get()
             .build()
-
         client.newCall(request).enqueue(object : Callback {
-
             override fun onFailure(call: Call, e: IOException) {
                 callback(null, e.message ?: "網路連線失敗")
             }
-
             override fun onResponse(call: Call, response: Response) {
-
                 response.use {
                     try {
-
                         if (!response.isSuccessful) {
                             throw IOException("HTTP ${response.code}")
                         }
-
                         val json = response.body?.string()
-                            ?: throw IOException("沒有取得 JSON 資料")
-
+                            ?: throw IOException("沒有取得JSON資料")
                         val myObject = gson.fromJson(
                             json,
                             WH::class.java
-                        ) ?: throw IOException("JSON 解析失敗")
+                        ) ?: throw IOException("JSON解析失敗")
 
                         if (myObject.success == "false") {
-                            throw IOException("API 回傳失敗")
+                            throw IOException("API回傳失敗")
                         }
-
                         val stations = myObject.getStations()
-
                         if (stations.isEmpty()) {
                             throw IOException("沒有氣象站資料")
                         }
-
                         val nearest = findNearestStation(
                             stations,
                             latitude,
                             longitude
                         ) ?: throw IOException("沒有有效測站")
-
                         callback(nearest, null)
-
                     } catch (e: Exception) {
                         callback(null, e.message ?: "資料處理失敗")
                     }
