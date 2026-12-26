@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import android.Manifest
+import android.os.Build
 
 class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
     //容器控制
@@ -128,6 +129,27 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                 }
             }
         }
+
+    private var hasAskedNotificationPermission = false
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+
+            if (!isGranted) {
+                Toast.makeText(
+                    this,
+                    "未開啟通知權限，App外將無法收到任務通知",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            // 無論是否同意權限，仍可新增任務
+            val intent = Intent(this, EditActivity::class.java)
+            editTaskLauncher.launch(intent)
+        }
+
     //接收ReminderService廣播
     // 主畫面實作
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -230,14 +252,39 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                 ReminderState.editingTasks.remove(item.task_id)
 
                 ReminderState.pausedTasks.remove(item.task_id)
+
+                ReminderNotification.cancel(this, item.task_id)
             }
         )
         rv_showTask.adapter = adapter
         //新增任務按鈕
         bt_newTask.setOnClickListener {
-            val intent = Intent(this, EditActivity::class.java)
-            editTaskLauncher.launch(intent)
+            /* *替換* val intent = Intent(this, EditActivity::class.java)
+            editTaskLauncher.launch(intent)*/
+
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED &&
+                !hasAskedNotificationPermission
+            ) {
+
+                hasAskedNotificationPermission = true
+
+                notificationPermissionLauncher.launch(
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+
+            } else {
+
+                val intent = Intent(this, EditActivity::class.java)
+                editTaskLauncher.launch(intent)
+            }
         }
+        ReminderNotification.createChannel(this)
+
+        handleNotificationIntent(intent)
     }
     //將單筆任務傳送至ReminderService
     private fun sendTaskToService(task: Task) {
@@ -315,6 +362,16 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         if (!::adapter.isInitialized) return
 
         adapter.notifyDataSetChanged()
+    }
+
+    // *新增1227*，
+    override fun onNewIntent(intent: Intent) {
+
+        super.onNewIntent(intent)
+
+        setIntent(intent)
+
+        handleNotificationIntent(intent)
     }
     private fun checkLocationPermission() {
 

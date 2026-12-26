@@ -113,6 +113,17 @@ class ReminderService : Service() {
         // *新增: 記錄尚未處理的到期任務
         ReminderState.expiredTasks.add(task.taskId)
 
+        // *新增1227* 判斷是否需要發送 Notification
+        if (ReminderState.resumedActivityCount == 0) {
+
+            ReminderNotification.showExpired(
+                this,
+                task.taskId,
+                task.taskName,
+                task.taskContent
+            )
+        }
+
         val intent = Intent(ACTION_EXPIRED).apply {
             setPackage(packageName)
             putExtra(EXTRA_TASK_ID, task.taskId)
@@ -310,6 +321,8 @@ class ReminderService : Service() {
 
                     // *新增: 任務成功延後，應清除原本的到期紀錄
                     ReminderState.expiredTasks.remove(taskId)
+                    // *新增1227* 避免任務明明已經重新設定時間或結束，手機通知欄卻仍然留著過期的通知
+                    ReminderNotification.cancel(this, taskId)
 
                     Log.d(
                         "ReminderService",
@@ -332,6 +345,8 @@ class ReminderService : Service() {
 
                 // *新增: 結束任務時，應清除原本的到期紀錄
                 ReminderState.expiredTasks.remove(taskId)
+                // *新增1227* 避免任務明明已經重新設定時間或結束，手機通知欄卻仍然留著過期的通知
+                ReminderNotification.cancel(this, taskId)
 
                 Log.d(
                     "ReminderService",
@@ -380,6 +395,8 @@ class ReminderService : Service() {
 
                 // *新增: 重新設定倒數時，應清除原本的到期紀錄
                 ReminderState.expiredTasks.remove(taskId)
+                // *新增1227* 避免任務明明已經重新設定時間或結束，手機通知欄卻仍然留著過期的通知
+                ReminderNotification.cancel(this, taskId)
 
                 Log.d(
                     "ReminderService",
