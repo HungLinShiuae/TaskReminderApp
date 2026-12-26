@@ -80,6 +80,10 @@ class ReminderService : Service() {
         task: TaskTimer,
         seconds: Int
     ) {
+
+        // *新增: 在 MainActivity 回到前景後，也能取得最新的倒數秒數
+        ReminderState.remainingTimes[task.taskId] = seconds
+
         val intent = Intent(ACTION_TICK).apply {
             setPackage(packageName)
             putExtra(EXTRA_TASK_ID, task.taskId)
@@ -105,6 +109,9 @@ class ReminderService : Service() {
 
     // 傳送任務到期訊息給 MainActivity
     private fun sendExpired(task: TaskTimer) {
+
+        // *新增: 記錄尚未處理的到期任務
+        ReminderState.expiredTasks.add(task.taskId)
 
         val intent = Intent(ACTION_EXPIRED).apply {
             setPackage(packageName)
@@ -273,6 +280,9 @@ class ReminderService : Service() {
                     task.remindedSecondMilestones.clear()
                     task.isExpired = false
 
+                    // *新增: 任務成功延後，應清除原本的到期紀錄
+                    ReminderState.expiredTasks.remove(taskId)
+
                     Log.d(
                         "ReminderService",
                         "${task.taskName} 已延後相同時間"
@@ -288,6 +298,11 @@ class ReminderService : Service() {
             ACTION_FINISH -> {
 
                 activeTasks.remove(taskId)
+
+                // *新增: 結束任務時，應清除原本的到期紀錄
+                ReminderState.expiredTasks.remove(taskId)
+                // *
+                ReminderState.expiredTasks.remove(taskId)
 
                 Log.d(
                     "ReminderService",
@@ -333,6 +348,9 @@ class ReminderService : Service() {
                     nextHourlyReminderAt =
                         now + 60 * 60 * 1000L
                 )
+
+                // *新增: 重新設定倒數時，應清除原本的到期紀錄
+                ReminderState.expiredTasks.remove(taskId)
 
                 Log.d(
                     "ReminderService",
