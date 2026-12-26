@@ -49,6 +49,13 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
     private var currentActivity: Activity? = null
     // 記錄目前在最前面的頁面，讓 AlertDialog 開在該頁面上
+    private var selectedTaskId: String? = null
+    // 框內任務的 ID
+    private var timerState = 0
+    // 0 未開始、1 倒數中、2 暫停
+    private val defaultTask = Task("無任務", "無內容", 30*60, "default")
+    // 沒選任務時使用的 30 分鐘預設任務(不放進列表)
+
     private val pageTracker = object : android.app.Application.ActivityLifecycleCallbacks {
         // 某個頁面來到最前面時，更新 currentActivity
         override fun onActivityResumed(activity: Activity) { currentActivity = activity }
@@ -91,6 +98,10 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                     // 更新 RecyclerView
                     adapter.notifyItemChanged(index)
                     // 重新開始倒數
+                    if (taskId == selectedTaskId) showInBox(tasks[index])
+                    // 新增的：更新倒數框
+//                    sendTaskToService(updatedTask)
+                    showingDialogs.remove(taskId)
                     sendTaskToService(updatedTask)
                     /* *移除* showingDialogs.remove(taskId)*/
                 }
@@ -127,6 +138,10 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                         tasks[index] = updatedTask
                         adapter.notifyItemChanged(index)
                         // ★新增：重新啟動原任務倒數
+                        if (taskId == selectedTaskId) showInBox(tasks[index])
+                        // 新增的：更新倒數框
+//                        sendTaskToService(updatedTask)
+                        showingDialogs.remove(taskId)
                         sendTaskToService(updatedTask)
                         /* *移除* showingDialogs.remove(taskId)*/
                     }
@@ -140,7 +155,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                     tasks.add(newTask)
                     adapter.notifyItemInserted(tasks.size - 1)
                     //將新任務交給Service
-                    sendTaskToService(newTask)
+//                    sendTaskToService(newTask)
                 }
             }
         }
@@ -158,7 +173,13 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                             ReminderService.EXTRA_REMAINING_SECONDS,
                             0
                         )
-                    adapter.updateRemainingTime(taskId, seconds)
+//                    adapter.updateRemainingTime(taskId, seconds)
+
+                    if (taskId == selectedTaskId && timerState != 0) {
+                        findViewById<android.view.View>(R.id.timerBox)
+                            .findViewById<TextView>(R.id.tv_adapterTime).text =
+                            String.format("%02d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60)
+                    }
                 }
                 //顯示Toast//這段要減少顯示頻率(每小時->30分鐘->10分鐘->5分鐘->1分鐘->30秒->10秒)
                 ReminderService.ACTION_TOAST -> {
@@ -175,6 +196,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                 ReminderService.ACTION_EXPIRED -> {
                     val taskId =
                         intent.getStringExtra(ReminderService.EXTRA_TASK_ID) ?: return
+                    if (taskId == selectedTaskId) setState(0)
                     showTaskDialog(taskId)
                 }
 
@@ -202,27 +224,56 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
         /* *移除*
         /*測試用任務*/
+        showInBox(null)
         val task1 = Task(
             task_name = "測試任務結構",
             task_content = "我看看內容會顯示多長才會被主畫面裁掉",
-            task_time = 35
+            task_time = 305
+        )
+        val task2 = Task(
+            task_name = "測試任務結構2",
+            task_content = "我看看內容會顯示多長才會被主畫面裁掉",
+            task_time = 15
         )
         tasks.add(task1)
+        tasks.add(task2)
         */
 
         //容器變數
-        adapter=TaskAdapter(tasks) { item ->
-            //點擊任務，進入詳細資料頁面
-            val i = Intent(
-                this,
-                SecActivity::class.java
-            )
-            i.putExtra(TASK_ID, item.task_id)
-            i.putExtra(TASK_NAME, item.task_name)
-            i.putExtra(TASK_CONTENT, item.task_content)
-            i.putExtra(TASK_TIME, item.task_time)
-            secTaskLauncher.launch(i)
-        }
+
+
+        adapter = TaskAdapter(
+            tasks,
+            taskClickListener = { item -> if (item.task_id != selectedTaskId) showInBox(item) },//短按 (避免點到同一個任務就重置)
+//            taskClickListener = { item -> showInBox(item) },        // 短按
+            taskLongClickListener = { item ->                       // 長按
+                //點擊任務，進入詳細資料頁面
+                val i = Intent(this, EditActivity::class.java)
+                i.putExtra(TASK_EDIT, true)
+                i.putExtra(TASK_ID, item.task_id)
+                i.putExtra(TASK_NAME, item.task_name)
+                i.putExtra(TASK_CONTENT, item.task_content)
+                i.putExtra(TASK_TIME, item.task_time)
+                editTaskLauncher.launch(i)
+            },
+            taskDeletedListener = { item ->                         // 刪除
+                if (item.task_id == selectedTaskId) showInBox(null)
+            }
+        )
+
+//        adapter=TaskAdapter(tasks) { item ->
+//            //點擊任務，進入詳細資料頁面
+//            val i = Intent(
+//                this,
+//                SecActivity::class.java
+//            )
+//            i.putExtra(TASK_ID, item.task_id)
+//            i.putExtra(TASK_NAME, item.task_name)
+//            i.putExtra(TASK_CONTENT, item.task_content)
+//            i.putExtra(TASK_TIME, item.task_time)
+//            secTaskLauncher.launch(i)
+//        }
+
         rv_showTask.adapter = adapter
         //新增任務按鈕
         bt_newTask.setOnClickListener {
@@ -261,20 +312,20 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
         application.registerActivityLifecycleCallbacks(pageTracker)
         // 開始監聽 App 內的頁面切換，記錄目前頁面，讓到期對話框能顯示在該頁
+        findViewById<android.view.View>(R.id.timerBox)
+            .findViewById<android.widget.ImageView>(R.id.iv_adapterDelete)
+            .setOnClickListener { onPlayClicked() }
     }
 
     /* *移除*
     //顯示任務到期對話方塊
 
-
-
-
     private fun showTaskDialog(taskId: String) {
-        val task = tasks.find {
-            it.task_id == taskId
-        } ?: return
-        // 防止重複顯示
-        if (!showingDialogs.add(taskId)) return
+        val task = tasks.find { it.task_id == taskId }
+            ?: if (taskId == defaultTask.task_id) defaultTask else return
+        //讓預設任務也能跳對話框
+
+        if (!showingDialogs.add(taskId)) return// 防止重複顯示
 
         val screen = currentActivity ?: this
         AlertDialog.Builder(screen)
@@ -285,11 +336,19 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
             //中立按鈕：修改任務時間
             .setNeutralButton("修改任務時間") { _, _ ->
                 val intent = Intent(this, EditActivity::class.java)
-                intent.putExtra(TASK_EDIT, true)
-                intent.putExtra(TASK_ID, task.task_id)
-                intent.putExtra(TASK_NAME, task.task_name)
-                intent.putExtra(TASK_CONTENT, task.task_content)
-                intent.putExtra(TASK_TIME, task.task_time)
+
+                if (taskId != defaultTask.task_id) {//修改時間
+                    intent.putExtra(TASK_EDIT, true)
+                    intent.putExtra(TASK_ID, task.task_id)
+                    intent.putExtra(TASK_NAME, task.task_name)
+                    intent.putExtra(TASK_CONTENT, task.task_content)
+                    intent.putExtra(TASK_TIME, task.task_time)
+                } else {
+                    showInBox(null)//新增任務
+                }
+
+
+
                 if (screen is SecActivity) screen.finish()   // 關掉舊的詳細頁
                 editTaskLauncher.launch(intent)
             }
@@ -300,6 +359,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                     putExtra(ReminderService.EXTRA_TASK_ID, task.task_id)
                 }
                 startService(intent)
+                if (taskId == selectedTaskId) setState(1)
                 showingDialogs.remove(taskId)
 
                 val minute = task.task_time / 60
@@ -323,16 +383,12 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
                 if (index != -1) {
                     tasks.removeAt(index)
+                    if (taskId == selectedTaskId) showInBox(null)
                     adapter.notifyItemRemoved(index)
                 }
-
+                if (taskId == defaultTask.task_id) showInBox(null)
                 showingDialogs.remove(taskId)
 
-                /*Toast.makeText(
-                    this,
-                    "剩餘 ${tasks.size} 個任務",
-                    Toast.LENGTH_SHORT
-                ).show()*/
             }
 
             .setOnCancelListener {
@@ -342,6 +398,53 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
             .show()
     }
     */
+
+    private fun showInBox(task: Task?) {//將任務清單列入到計時框
+        if (timerState != 0) sendAction(ReminderService.ACTION_FINISH)
+        setState(0)
+
+        selectedTaskId = task?.task_id
+        val box = findViewById<android.view.View>(R.id.timerBox)
+        box.findViewById<TextView>(R.id.tv_adapterName).text = task?.task_name ?: "請選擇任務"
+        box.findViewById<TextView>(R.id.tv_adapterContent).text = task?.task_content ?: "短按:列入/長按:修改"
+        val s = task?.task_time ?: 30 * 60
+        box.findViewById<TextView>(R.id.tv_adapterTime).text =
+            String.format("%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
+    }
+
+    private fun setState(state: Int) {// 切換狀態和圖示
+        timerState = state
+        val button = findViewById<android.view.View>(R.id.timerBox)
+            .findViewById<android.widget.ImageView>(R.id.iv_adapterDelete)
+        button.setImageResource(
+            if (state == 1) android.R.drawable.ic_media_pause
+            else android.R.drawable.ic_media_play
+        )
+    }
+
+    private fun sendAction(command: String) { // 傳指令給 Service
+        val id = selectedTaskId ?: return
+        startService(Intent(this, ReminderService::class.java).apply {
+            action = command
+            putExtra(ReminderService.EXTRA_TASK_ID, id)
+        })
+    }
+
+    private fun onPlayClicked() {
+        val task = tasks.find { it.task_id == selectedTaskId } ?: defaultTask
+        selectedTaskId = task.task_id
+        // 找不到選中的任務就用預設任務
+
+        if (task == null) {
+            Toast.makeText(this, "請先短按選擇任務", Toast.LENGTH_SHORT).show()
+            return
+        }
+        when (timerState) {
+            0 -> { sendTaskToService(task); setState(1) }
+            1 -> { sendAction(ReminderService.ACTION_PAUSE); setState(2) }
+            2 -> { sendAction(ReminderService.ACTION_RESUME); setState(1) }
+        }
+    }
 
     override fun onDestroy() {
         // 停止監聽頁面切換（新增這行）
