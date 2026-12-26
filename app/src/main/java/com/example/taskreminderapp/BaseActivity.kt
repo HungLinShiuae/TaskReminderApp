@@ -124,7 +124,7 @@ open class BaseActivity : AppCompatActivity() {
                         )
                     }
 
-                    startService(intent)
+                    ContextCompat.startForegroundService(this, intent)
 
                     onReminderChanged()
                 }

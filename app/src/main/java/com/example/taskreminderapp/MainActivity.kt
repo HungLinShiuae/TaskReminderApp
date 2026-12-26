@@ -305,7 +305,11 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         serviceIntent.putExtra(ReminderService.TASK_NAME, task.task_name)
         serviceIntent.putExtra(ReminderService.TASK_CONTENT, task.task_content)
         serviceIntent.putExtra(ReminderService.TASK_TIME, task.task_time)
-        startService(serviceIntent)
+        // *替換1227* startService(serviceIntent)
+        ContextCompat.startForegroundService(
+            this,
+            serviceIntent
+        )
     }
     // 原本時鐘更新功能
     private val clockRunnable = object : Runnable {
