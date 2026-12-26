@@ -88,6 +88,8 @@ open class BaseActivity : AppCompatActivity() {
 
                     // 更新剩餘倒數時間
                     ReminderState.remainingTimes[taskId] = time
+                    // 修改任務後恢復正常倒數
+                    ReminderState.pausedTasks.remove(taskId)
 
                     // 將更新後的任務交給 Service
                     val intent = Intent(
@@ -131,23 +133,31 @@ open class BaseActivity : AppCompatActivity() {
     // 接收 ReminderService 的到期廣播
     // ==========================================
 
-    private val reminderReceiver =
-        object : BroadcastReceiver() {
-
+    private val reminderReceiver = object : BroadcastReceiver() {
             override fun onReceive(
                 context: Context?,
                 intent: Intent?
             ) {
-
-                if (
-                    intent?.action ==
-                    ReminderService.ACTION_EXPIRED
-                ) {
-
-                    showNextReminder()
+                when (intent?.action) {
+                    // 任務到期：顯示 AlertDialog
+                    ReminderService.ACTION_EXPIRED -> {
+                        showNextReminder()
+                    }
+                    // 倒數提醒：顯示 Toast
+                    ReminderService.ACTION_TOAST -> {
+                        val message =
+                            intent.getStringExtra(
+                                ReminderService.EXTRA_MESSAGE
+                            ) ?: return
+                        Toast.makeText(
+                            this@BaseActivity,
+                            message,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }
-        }
+    }
 
 
     // ==========================================
@@ -207,9 +217,12 @@ open class BaseActivity : AppCompatActivity() {
 
         resumed = true
 
-        val filter = IntentFilter(
-            ReminderService.ACTION_EXPIRED
-        )
+        val filter = IntentFilter().apply {
+
+            addAction(ReminderService.ACTION_EXPIRED)
+
+            addAction(ReminderService.ACTION_TOAST)
+        }
 
         ContextCompat.registerReceiver(
             this,
@@ -404,6 +417,9 @@ open class BaseActivity : AppCompatActivity() {
 
                 // 清除倒數紀錄
                 ReminderState.remainingTimes.remove(taskId)
+
+                // 清除暫停狀態
+                ReminderState.pausedTasks.remove(taskId)
 
                 // 通知 Service 結束倒數
                 startService(intent)
