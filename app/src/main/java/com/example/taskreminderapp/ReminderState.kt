@@ -15,4 +15,6 @@ object ReminderState {
     val remainingTimes = HashMap<String, Int>()
     // 記錄目前暫停的任務 ID
     val pausedTasks = mutableSetOf<String>()
+    // 紀錄目前處於 Resumed 狀態的 Activity 數量
+    var resumedActivityCount = 0
 }

@@ -19,6 +19,12 @@ open class BaseActivity : AppCompatActivity() {
     // 目前正在顯示的 AlertDialog
     private var currentDialog: AlertDialog? = null
 
+    // 從 Notification 指定要顯示的任務
+    private var notificationTaskId: String? = null
+
+    // 目前 AlertDialog 所對應的任務 ID
+    private var currentDialogTaskId: String? = null
+
     // 紀錄 Activity 是否處於 Resumed 狀態
     private var resumed = false
 
@@ -118,7 +124,7 @@ open class BaseActivity : AppCompatActivity() {
                         )
                     }
 
-                    startService(intent)
+                    ContextCompat.startForegroundService(this, intent)
 
                     onReminderChanged()
                 }
@@ -217,6 +223,8 @@ open class BaseActivity : AppCompatActivity() {
 
         resumed = true
 
+        ReminderState.resumedActivityCount++
+
         val filter = IntentFilter().apply {
 
             addAction(ReminderService.ACTION_EXPIRED)
@@ -244,6 +252,10 @@ open class BaseActivity : AppCompatActivity() {
 
         resumed = false
 
+        ReminderState.resumedActivityCount =
+            (ReminderState.resumedActivityCount - 1)
+                .coerceAtLeast(0)
+
         unregisterReceiver(reminderReceiver)
 
         // 關閉目前頁面的 AlertDialog，
@@ -251,6 +263,8 @@ open class BaseActivity : AppCompatActivity() {
         currentDialog?.dismiss()
 
         currentDialog = null
+
+        currentDialogTaskId = null
 
         super.onPause()
     }
@@ -262,7 +276,6 @@ open class BaseActivity : AppCompatActivity() {
 
     private fun showNextReminder() {
 
-        // 避免在不可見頁面顯示 AlertDialog
         if (
             !resumed ||
             isFinishing ||
@@ -271,17 +284,28 @@ open class BaseActivity : AppCompatActivity() {
             editingTaskId != null
         ) return
 
-        // 找出符合條件的到期任務
-        val task = ReminderState.tasks.firstOrNull {
+        // 找出所有尚未處理的到期任務
+        val expiredTasks = ReminderState.tasks.filter {
 
             it.task_id in ReminderState.expiredTasks &&
-
                     it.task_id !in ReminderState.editingTasks &&
-
-                    // ★新增：排除目前暫緩顯示的任務
                     it.task_id !in deferredTasks
+        }
 
-        } ?: return
+        // 優先尋找從 Notification 點擊的任務
+        val task = expiredTasks.firstOrNull {
+            it.task_id == notificationTaskId
+        } ?: expiredTasks.firstOrNull()
+        ?: return
+
+        if (task.task_id == notificationTaskId) {
+            notificationTaskId = null
+        }
+
+        // 如果指定任務已經處理完畢，清除指定紀錄
+        if (notificationTaskId !in ReminderState.expiredTasks) {
+            notificationTaskId = null
+        }
 
         showTaskDialog(task)
     }
@@ -434,6 +458,7 @@ open class BaseActivity : AppCompatActivity() {
 
 
         currentDialog = dialog
+        currentDialogTaskId = taskId
 
         // 當目前的 AlertDialog 關閉後，
         // 檢查是否還有其他任務到期
@@ -442,12 +467,14 @@ open class BaseActivity : AppCompatActivity() {
             if (currentDialog === dialog) {
 
                 currentDialog = null
+                currentDialogTaskId = null
             }
 
             showNextReminder()
         }
 
         dialog.show()
+        ReminderNotification.cancel(this, taskId)
     }
 
 
@@ -460,7 +487,6 @@ open class BaseActivity : AppCompatActivity() {
 
     }
 
-
     // ★新增：
     // 判斷目前是否正在編輯指定的任務
     protected open fun isEditingTask(
@@ -468,5 +494,36 @@ open class BaseActivity : AppCompatActivity() {
     ): Boolean {
 
         return false
+    }
+
+    protected fun handleNotificationIntent(intent: Intent) {
+
+        // 確認是否來自 Notification
+        if (intent.action !=
+            ReminderNotification.ACTION_OPEN_EXPIRED
+        ) return
+
+        val taskId = intent.getStringExtra(TASK_ID)  ?: return
+
+        if(taskId !in ReminderState.expiredTasks ||
+            ReminderState.tasks.none {
+                it.task_id == taskId
+            }
+        ) {
+            ReminderNotification.cancel(this, taskId)
+            return
+        }
+
+        // 優先顯示使用者點擊的任務
+        notificationTaskId = taskId
+
+        deferredTasks.remove(taskId)
+
+        // 若目前顯示的是其他任務，先關閉該對話框
+        if (currentDialogTaskId != taskId) {
+            currentDialog?.dismiss()
+        }
+
+        showNextReminder()
     }
 }
