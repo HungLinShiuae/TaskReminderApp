@@ -10,7 +10,9 @@ import androidx.recyclerview.widget.RecyclerView
 
 class TaskAdapter(
     private val data: ArrayList<Task>,
-    private val taskClickListener: (Task) -> Unit
+    private val taskClickListener: (Task) -> Unit,       // 短按
+    private val taskLongClickListener: (Task) -> Unit,   // 長按
+    private val taskDeletedListener: (Task) -> Unit      // 刪除後通知主畫面
 ) : RecyclerView.Adapter<TaskAdapter.ViewHolder>() {
 
     // ★新增：儲存每個任務目前剩餘秒數
@@ -44,9 +46,8 @@ class TaskAdapter(
             tv_adapterName.text = item.task_name
             tv_adapterContent.text = item.task_content
 
-            // ★新增：顯示目前剩餘倒數時間
-            tv_adapterTime.text = formatCountdown(remainingSeconds)
-
+            // 時間改成固定值
+            tv_adapterTime.text = formatCountdown(item.task_time)
             // 原本顯示完整資訊
             itemView.setOnClickListener {
                 taskClickListener.invoke(item)
@@ -117,6 +118,11 @@ class TaskAdapter(
         // ★新增：第一次顯示時，使用任務原始設定時間
         val remainingSeconds = remainingTimes.getOrPut(item.task_id) {
             item.task_time
+        }
+
+        holder.itemView.setOnLongClickListener {
+            taskLongClickListener(item)
+            true   // 長按已處理，不再觸發短按
         }
 
         holder.bind(
