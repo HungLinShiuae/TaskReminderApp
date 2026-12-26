@@ -340,7 +340,7 @@ open class BaseActivity : AppCompatActivity() {
             // 負面按鈕：延後五分鐘
             // ==================================
 
-            .setNegativeButton("延後5分鐘") { _, _ ->
+            .setNegativeButton("保留任務") { _, _ ->
 
                 val intent = Intent(
                     this,
@@ -359,7 +359,7 @@ open class BaseActivity : AppCompatActivity() {
                 ReminderState.expiredTasks.remove(taskId)
 
                 // 更新共用倒數時間
-                ReminderState.remainingTimes[taskId] = 300
+                ReminderState.remainingTimes[taskId] = task.task_time
 
                 // 通知 Service 重新倒數
                 startService(intent)
@@ -368,7 +368,7 @@ open class BaseActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "已幫你延後5分鐘",
+                    "已幫你重新倒數",
                     Toast.LENGTH_SHORT
                 ).show()
             }

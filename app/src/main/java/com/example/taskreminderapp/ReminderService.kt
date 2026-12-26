@@ -278,8 +278,6 @@ class ReminderService : Service() {
 
                 // *新增: 結束任務時，應清除原本的到期紀錄
                 ReminderState.expiredTasks.remove(taskId)
-                // *
-                ReminderState.expiredTasks.remove(taskId)
 
                 Log.d(
                     "ReminderService",

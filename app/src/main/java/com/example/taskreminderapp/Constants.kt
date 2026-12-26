@@ -7,9 +7,12 @@ const val TASK_CONTENT = "content"//任務封包:任務內容
 const val TASK_TIME = "time"//任務封包:任務時間
 const val TASK_EDIT = "edit"//任務封包:任務修改
 //氣象API傳輸代號
-const val API_KEY="NMSL"
+const val API_KEY="我不能顯示我的API碼"
 //每十分鐘氣象資料
 const val API_10MIN="O-A0003-001"
 //每一小時氣象資料
 const val API_HOURLY="O-A0001-001"
+//文字與背景顏色
+const val TEXT_COLOR="#A9A9A9"
+const val BACKGROUND_COLOR="#F5F5DC"
 //(如果Reminder需要額外變數請在下方宣告，如為Extra請加註為何需要)

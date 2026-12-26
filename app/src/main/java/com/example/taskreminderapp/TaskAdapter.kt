@@ -14,7 +14,6 @@ class TaskAdapter(
 ) : RecyclerView.Adapter<TaskAdapter.ViewHolder>() {
 
     // ★新增：儲存每個任務目前剩餘秒數
-    private val remainingTimes = HashMap<String, Int>()
 
     // 原本實作 RecyclerView.ViewHolder 來儲存 View
     class ViewHolder(v: View) : RecyclerView.ViewHolder(v) {
@@ -35,7 +34,6 @@ class TaskAdapter(
         // ★修改：連結資料與 View，加入剩餘秒數
         fun bind(
             item: Task,
-            remainingSeconds: Int,
             taskClickListener: (Task) -> Unit,
             deleteClickListener: (Task) -> Unit
         ) {
@@ -45,7 +43,7 @@ class TaskAdapter(
             tv_adapterContent.text = item.task_content
 
             // ★新增：顯示目前剩餘倒數時間
-            tv_adapterTime.text = formatCountdown(remainingSeconds)
+            tv_adapterTime.text = formatTaskTime(item.task_time)
 
             // 原本顯示完整資訊
             itemView.setOnClickListener {
@@ -59,33 +57,30 @@ class TaskAdapter(
         }
 
         // ★新增：將剩餘秒數轉換成 HH:mm:ss
-        private fun formatCountdown(seconds: Int): String {
+        // 將任務設定秒數轉換成提醒間隔
+        private fun formatTaskTime(seconds: Int): String {
 
-            val hour = seconds / 3600
-            val minute = (seconds % 3600) / 60
-            val second = seconds % 60
+            val hours = seconds / 3600
+            val minutes = (seconds % 3600) / 60
+            val remainingSeconds = seconds % 60
 
-            return String.format(
-                java.util.Locale.getDefault(),
-                "%02d:%02d:%02d",
-                hour,
-                minute,
-                second
-            )
-        }
-    }
+            val result = StringBuilder("每")
 
-    // ★新增：更新指定任務的剩餘時間
-    fun updateRemainingTime(taskId: String, seconds: Int) {
+            if (hours > 0) {
+                result.append("${hours}小時")
+            }
 
-        remainingTimes[taskId] = seconds
+            if (minutes > 0) {
+                result.append("${minutes}分鐘")
+            }
 
-        val position = data.indexOfFirst {
-            it.task_id == taskId
-        }
+            if (remainingSeconds > 0) {
+                result.append("${remainingSeconds}秒")
+            }
 
-        if (position != -1) {
-            notifyItemChanged(position)
+            result.append("提醒")
+
+            return result.toString()
         }
     }
 
@@ -115,13 +110,9 @@ class TaskAdapter(
         val item = data[position]
 
         // ★新增：第一次顯示時，使用任務原始設定時間
-        val remainingSeconds = remainingTimes.getOrPut(item.task_id) {
-            item.task_time
-        }
 
         holder.bind(
             item,
-            remainingSeconds,
             taskClickListener
         ) { deleteItem ->
 
@@ -146,9 +137,9 @@ class TaskAdapter(
 
                 // 原本刪除 RecyclerView 任務
                 data.removeAt(deletePosition)
-
-                // 刪除 Adapter 中的倒數資料
-                remainingTimes.remove(deleteItem.task_id)
+                ReminderState.expiredTasks.remove(deleteItem.task_id)
+                ReminderState.remainingTimes.remove(deleteItem.task_id)
+                ReminderState.editingTasks.remove(deleteItem.task_id)
 
                 // 更新 RecyclerView
                 notifyItemRemoved(deletePosition)

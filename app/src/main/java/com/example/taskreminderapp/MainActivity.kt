@@ -149,17 +149,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent == null) return
             when (intent.action) {
-                //更新RecyclerView倒數時間//這段不用
-                ReminderService.ACTION_TICK -> {
-                    val taskId =
-                        intent.getStringExtra(ReminderService.EXTRA_TASK_ID) ?: return
-                    val seconds =
-                        intent.getIntExtra(
-                            ReminderService.EXTRA_REMAINING_SECONDS,
-                            0
-                        )
-                    adapter.updateRemainingTime(taskId, seconds)
-                }
                 //顯示Toast//這段要減少顯示頻率(每小時->30分鐘->10分鐘->5分鐘->1分鐘->30秒->10秒)
                 ReminderService.ACTION_TOAST -> {
                     val message =
@@ -189,6 +178,9 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         setContentView(R.layout.activity_main)
         //設定主畫面動作元件
         tv_showWeather=findViewById(R.id.tv_showWeather)
+        tv_showWeather.setOnClickListener {
+            checkLocationPermission()
+        }
         rv_showTask=findViewById(R.id.rv_showTask)
         bt_newTask=findViewById(R.id.bt_newTask)
         //建立定位管理器
@@ -405,7 +397,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         //註冊Service廣播接收器
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
-                addAction(ReminderService.ACTION_TICK)
                 addAction(ReminderService.ACTION_TOAST)
                 /* *移除* addAction(ReminderService.ACTION_EXPIRED)*/
             }
@@ -440,18 +431,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
     override fun onReminderChanged() {
 
         if (!::adapter.isInitialized) return
-
-        for (task in tasks) {
-
-            val seconds =
-                ReminderState.remainingTimes[task.task_id]
-                    ?: task.task_time
-
-            adapter.updateRemainingTime(
-                task.task_id,
-                seconds
-            )
-        }
 
         adapter.notifyDataSetChanged()
     }
