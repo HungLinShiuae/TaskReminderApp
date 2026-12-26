@@ -1,6 +1,5 @@
 <resources>
-    <string name="app_name">TaskReminderApp</string>
-
+    <string name="app_name">黃番茄</string>
     <string-array name="reminder_times">
         <item>30秒</item>
         <item>1分鐘</item>
