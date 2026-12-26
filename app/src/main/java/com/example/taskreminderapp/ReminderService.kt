@@ -39,6 +39,7 @@ class ReminderService : Service() {
         val taskId: String,
         val taskName: String,
         val taskContent: String,
+        val duration: Long,
         var endTime: Long,
         var previousRemaining: Long,
         var nextHourlyReminderAt: Long,
@@ -64,12 +65,8 @@ class ReminderService : Service() {
     // 秒數提醒
     private val secondMilestones = listOf(
         30 * 1000,
-        15 * 1000,
-        10 * 1000,
-        5 * 1000
+        10 * 1000
     )
-
-
     override fun onCreate() {
         super.onCreate()
     }
@@ -79,10 +76,6 @@ class ReminderService : Service() {
         task: TaskTimer,
         seconds: Int
     ) {
-
-        // *新增: 在 MainActivity 回到前景後，也能取得最新的倒數秒數
-        ReminderState.remainingTimes[task.taskId] = seconds
-
         val intent = Intent(ACTION_TICK).apply {
             setPackage(packageName)
             putExtra(EXTRA_TASK_ID, task.taskId)
@@ -108,9 +101,6 @@ class ReminderService : Service() {
 
     // 傳送任務到期訊息給 MainActivity
     private fun sendExpired(task: TaskTimer) {
-
-        // *新增: 記錄尚未處理的到期任務
-        ReminderState.expiredTasks.add(task.taskId)
 
         val intent = Intent(ACTION_EXPIRED).apply {
             setPackage(packageName)
@@ -203,7 +193,7 @@ class ReminderService : Service() {
                 }
 
                 // ==============================
-                // ④ 秒數提醒：30、15、10、5 秒
+                // ④ 秒數提醒：30、10 秒
                 // ==============================
                 for (milestone in secondMilestones) {
                     if (
@@ -241,7 +231,7 @@ class ReminderService : Service() {
         when (intent.action) {
 
             // ==============================
-            // 延後 5 分鐘
+            // 重新倒數
             // ==============================
             ACTION_DELAY -> {
 
@@ -251,8 +241,8 @@ class ReminderService : Service() {
 
                     val now = SystemClock.elapsedRealtime()
 
-                    task.endTime = now + 5 * 60 * 1000L
-                    task.previousRemaining = 5 * 60 * 1000L
+                    task.endTime = now + task.duration
+                    task.previousRemaining = task.duration
                     task.nextHourlyReminderAt =
                         now + 60 * 60 * 1000L
 
@@ -260,12 +250,9 @@ class ReminderService : Service() {
                     task.remindedSecondMilestones.clear()
                     task.isExpired = false
 
-                    // *新增: 任務成功延後，應清除原本的到期紀錄
-                    ReminderState.expiredTasks.remove(taskId)
-
                     Log.d(
                         "ReminderService",
-                        "${task.taskName} 已延後 5 分鐘"
+                        "${task.taskName} 已延後相同時間"
                     )
 
                     startCountdown()
@@ -278,11 +265,6 @@ class ReminderService : Service() {
             ACTION_FINISH -> {
 
                 activeTasks.remove(taskId)
-
-                // *新增: 結束任務時，應清除原本的到期紀錄
-                ReminderState.expiredTasks.remove(taskId)
-                // *
-                ReminderState.expiredTasks.remove(taskId)
 
                 Log.d(
                     "ReminderService",
@@ -322,14 +304,12 @@ class ReminderService : Service() {
                     taskId = taskId,
                     taskName = taskName,
                     taskContent = taskContent,
+                    duration = duration,
                     endTime = now + duration,
                     previousRemaining = duration,
                     nextHourlyReminderAt =
                         now + 60 * 60 * 1000L
                 )
-
-                // *新增: 重新設定倒數時，應清除原本的到期紀錄
-                ReminderState.expiredTasks.remove(taskId)
 
                 Log.d(
                     "ReminderService",

@@ -25,20 +25,20 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import android.Manifest
 
-class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
+class MainActivity : AppCompatActivity() {
     //容器控制
     private lateinit var adapter: TaskAdapter
     //任務陣列
     private lateinit var tv_showWeather: TextView
     private lateinit var rv_showTask: RecyclerView
     private lateinit var bt_newTask: Button
-    private val tasks = /* *替換* ArrayList<Task>()*/ ReminderState.tasks
+    private val tasks = ArrayList<Task>()
     //時鐘顯示
     private val clockHandler = Handler(Looper.getMainLooper())
     //天氣顯示
     private val weatherHandler = Handler(Looper.getMainLooper())
     //避免同一個任務重複跳出對話方塊
-    /* *移除*private val showingDialogs = HashSet<String>()*/
+    private val showingDialogs = HashSet<String>()
     //Receiver註冊
     private var receiverRegistered = false
     //地點管理
@@ -46,6 +46,22 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
     //天氣服務程式
     private val weatherHelper = WeatherHelper()
     // 接收從SecActivity修改後回傳的任務資料
+
+    private var currentActivity: Activity? = null
+    // 記錄目前在最前面的頁面，讓 AlertDialog 開在該頁面上
+    private val pageTracker = object : android.app.Application.ActivityLifecycleCallbacks {
+        // 某個頁面來到最前面時，更新 currentActivity
+        override fun onActivityResumed(activity: Activity) { currentActivity = activity }
+
+        // 以下用不到，但介面規定必須實作
+        override fun onActivityCreated(a: Activity, b: Bundle?) {}
+        override fun onActivityStarted(a: Activity) {}
+        override fun onActivityPaused(a: Activity) {}
+        override fun onActivityStopped(a: Activity) {}
+        override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+        override fun onActivityDestroyed(a: Activity) {}
+    }// 監聽 App 內各頁面的狀態變化
+
     private val secTaskLauncher =
         registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -76,7 +92,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                     adapter.notifyItemChanged(index)
                     // 重新開始倒數
                     sendTaskToService(updatedTask)
-                    /* *移除* showingDialogs.remove(taskId)*/
+                    showingDialogs.remove(taskId)
                 }
             }
         }
@@ -112,7 +128,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                         adapter.notifyItemChanged(index)
                         // ★新增：重新啟動原任務倒數
                         sendTaskToService(updatedTask)
-                        /* *移除* showingDialogs.remove(taskId)*/
+                        showingDialogs.remove(taskId)
                     }
                 } else {
                     // 原本新增任務的流程
@@ -154,15 +170,12 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-                /* *移除*
                 //任務到期，顯示AlertDialog
                 ReminderService.ACTION_EXPIRED -> {
                     val taskId =
                         intent.getStringExtra(ReminderService.EXTRA_TASK_ID) ?: return
                     showTaskDialog(taskId)
                 }
-
-                 */
             }
         }
     }
@@ -183,17 +196,13 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         val linearLayoutManager = LinearLayoutManager(this)
         linearLayoutManager.orientation = LinearLayoutManager.VERTICAL
         rv_showTask.layoutManager = linearLayoutManager
-
-        /* *移除*
         /*測試用任務*/
         val task1 = Task(
             task_name = "測試任務結構",
             task_content = "我看看內容會顯示多長才會被主畫面裁掉",
-            task_time = 300
+            task_time = 35
         )
         tasks.add(task1)
-        */
-
         //容器變數
         adapter=TaskAdapter(tasks) { item ->
             //點擊任務，進入詳細資料頁面
@@ -213,32 +222,53 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
             val intent = Intent(this, EditActivity::class.java)
             editTaskLauncher.launch(intent)
         }
-
-        /* *移除*
         //將測試任務傳給ReminderService
         for (task in tasks) {
             sendTaskToService(task)
         }
-        */
-
         /*Toast.makeText(
             this,
             "目前有 ${tasks.size} 個任務",
             Toast.LENGTH_SHORT
         ).show()*/
-    }
 
-    /* *移除*
+        //註冊Service廣播接收器
+        if (!receiverRegistered) {
+            val filter = IntentFilter().apply {
+                addAction(ReminderService.ACTION_TICK)
+                addAction(ReminderService.ACTION_TOAST)
+                addAction(ReminderService.ACTION_EXPIRED)
+            }
+            ContextCompat.registerReceiver(
+                this,
+                taskUpdateReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            receiverRegistered = true
+        }
+
+        application.registerActivityLifecycleCallbacks(pageTracker)
+        // 開始監聽 App 內的頁面切換，記錄目前頁面，讓到期對話框能顯示在該頁
+    }
     //顯示任務到期對話方塊
+
+
+
+
     private fun showTaskDialog(taskId: String) {
         val task = tasks.find {
             it.task_id == taskId
         } ?: return
         // 防止重複顯示
         if (!showingDialogs.add(taskId)) return
-        AlertDialog.Builder(this)
+
+        val screen = currentActivity ?: this
+        AlertDialog.Builder(screen)
             .setTitle(task.task_name)
             .setMessage(task.task_content)
+            // AlertDialog換頁面
+
             //中立按鈕：修改任務時間
             .setNeutralButton("修改任務時間") { _, _ ->
                 val intent = Intent(this, EditActivity::class.java)
@@ -247,19 +277,23 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                 intent.putExtra(TASK_NAME, task.task_name)
                 intent.putExtra(TASK_CONTENT, task.task_content)
                 intent.putExtra(TASK_TIME, task.task_time)
+                if (screen is SecActivity) screen.finish()   // 關掉舊的詳細頁
                 editTaskLauncher.launch(intent)
             }
-            //負面按鈕：延後五分鐘
-            .setNegativeButton("延後5分鐘") { _, _ ->
+            //負面按鈕：重新倒數
+            .setNegativeButton("重新倒數") { _, _ ->
                 val intent = Intent(this, ReminderService::class.java).apply {
                     action = ReminderService.ACTION_DELAY
                     putExtra(ReminderService.EXTRA_TASK_ID, task.task_id)
                 }
                 startService(intent)
                 showingDialogs.remove(taskId)
+
+                val minute = task.task_time / 60
+                val second = task.task_time % 60
                 Toast.makeText(
                     this,
-                    "已幫你延後5分鐘",
+                    "已幫你延後${minute}分${second}秒",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -294,19 +328,20 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
             .show()
     }
-    */
+
+    override fun onDestroy() {
+        // 停止監聽頁面切換（新增這行）
+        application.unregisterActivityLifecycleCallbacks(pageTracker)
+        //解除廣播接收器
+        if (receiverRegistered) {
+            unregisterReceiver(taskUpdateReceiver)
+            receiverRegistered = false
+        }
+        super.onDestroy()
+    }
 
     //將單筆任務傳送至ReminderService
     private fun sendTaskToService(task: Task) {
-
-        // *新增*
-        // 清除原本的到期提醒
-        ReminderState.expiredTasks.remove(task.task_id)
-
-        // 更新目前倒數時間
-        ReminderState.remainingTimes[task.task_id] =
-            task.task_time
-
         val serviceIntent = Intent(
             this,
             ReminderService::class.java
@@ -344,21 +379,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
     }
     override fun onStart() {
         super.onStart()
-        //註冊Service廣播接收器
-        if (!receiverRegistered) {
-            val filter = IntentFilter().apply {
-                addAction(ReminderService.ACTION_TICK)
-                addAction(ReminderService.ACTION_TOAST)
-                /* *移除* addAction(ReminderService.ACTION_EXPIRED)*/
-            }
-            ContextCompat.registerReceiver(
-                this,
-                taskUpdateReceiver,
-                filter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            receiverRegistered = true
-        }
+
         // 原本開始更新時間
         clockHandler.post(clockRunnable)
         weatherHandler.removeCallbacks(weatherRunnable)
@@ -369,37 +390,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         //原本停止時鐘
         clockHandler.removeCallbacks(clockRunnable)
         weatherHandler.removeCallbacks(weatherRunnable)
-        //解除廣播接收器
-        if (receiverRegistered) {
-            unregisterReceiver(taskUpdateReceiver)
-            receiverRegistered = false
-        }
-    }
-    // *新增*
-    override fun onResume() {
-
-        super.onResume()
-
-        onReminderChanged()
-    }
-    // *新增*
-    override fun onReminderChanged() {
-
-        if (!::adapter.isInitialized) return
-
-        for (task in tasks) {
-
-            val seconds =
-                ReminderState.remainingTimes[task.task_id]
-                    ?: task.task_time
-
-            adapter.updateRemainingTime(
-                task.task_id,
-                seconds
-            )
-        }
-
-        adapter.notifyDataSetChanged()
     }
     private fun checkLocationPermission() {
 
