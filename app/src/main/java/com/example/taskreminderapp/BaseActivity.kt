@@ -269,6 +269,19 @@ open class BaseActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    // 停止某個任務的倒數（任務本身仍留在列表）
+    protected fun stopTimer(taskId: String) {
+
+        val intent = Intent(this, ReminderService::class.java).apply {
+            action = ReminderService.ACTION_FINISH
+            putExtra(ReminderService.EXTRA_TASK_ID, taskId)
+        }
+        startService(intent)
+
+        ReminderState.expiredTasks.remove(taskId)
+        ReminderState.remainingTimes.remove(taskId)
+        ReminderState.pausedTasks.remove(taskId)
+    }
 
     // ==========================================
     // 找出下一個尚未處理的到期任務
@@ -327,88 +340,123 @@ open class BaseActivity : AppCompatActivity() {
 
 
             // ==================================
-            // 中立按鈕：修改任務時間
+            // 中立按鈕：保留任務（停止倒數）
             // ==================================
 
-            .setNeutralButton("修改任務時間") { _, _ ->
+            .setNeutralButton("保留任務") { _, _ ->
 
-                // ★新增：
-                // 若目前已在編輯同一任務，
-                // 不再重新開啟 EditActivity
-                if (isEditingTask(taskId)) {
+                stopTimer(taskId)
+                onReminderChanged()
 
-                    deferredTasks.add(taskId)
-
-                    Toast.makeText(
-                        this,
-                        "請直接在目前頁面重新設定時間",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    return@setNeutralButton
-                }
-
-                // 紀錄正在修改的任務
-                editingTaskId = taskId
-
-                ReminderState.editingTasks.add(taskId)
-
-                val intent = Intent(
-                    this,
-                    EditActivity::class.java
-                ).apply {
-
-                    putExtra(TASK_EDIT, true)
-
-                    putExtra(TASK_ID, taskId)
-
-                    putExtra(TASK_NAME, task.task_name)
-
-                    putExtra(TASK_CONTENT, task.task_content)
-
-                    putExtra(TASK_TIME, task.task_time)
-                }
-
-                reminderEditLauncher.launch(intent)
+                Toast.makeText(this, "任務已保留", Toast.LENGTH_SHORT).show()
             }
 
 
             // ==================================
-            // 負面按鈕：延後五分鐘
+            // 負面按鈕：重新倒數
             // ==================================
 
-            .setNegativeButton("保留任務") { _, _ ->
+            .setNegativeButton("重新倒數") { _, _ ->
 
                 val intent = Intent(
                     this,
                     ReminderService::class.java
                 ).apply {
-
                     action = ReminderService.ACTION_DELAY
-
-                    putExtra(
-                        ReminderService.EXTRA_TASK_ID,
-                        taskId
-                    )
+                    putExtra(ReminderService.EXTRA_TASK_ID, taskId)
                 }
 
-                // 清除到期紀錄
                 ReminderState.expiredTasks.remove(taskId)
-
-                // 更新共用倒數時間
                 ReminderState.remainingTimes[taskId] = task.task_time
 
-                // 通知 Service 重新倒數
                 startService(intent)
-
                 onReminderChanged()
 
-                Toast.makeText(
-                    this,
-                    "已幫你重新倒數",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(this, "已重新倒數", Toast.LENGTH_SHORT).show()
             }
+//            // ==================================
+//            // 中立按鈕：修改任務時間
+//            // ==================================
+//
+//            .setNeutralButton("修改任務時間") { _, _ ->
+//
+//                // ★新增：
+//                // 若目前已在編輯同一任務，
+//                // 不再重新開啟 EditActivity
+//                if (isEditingTask(taskId)) {
+//
+//                    deferredTasks.add(taskId)
+//
+//                    Toast.makeText(
+//                        this,
+//                        "請直接在目前頁面重新設定時間",
+//                        Toast.LENGTH_SHORT
+//                    ).show()
+//
+//                    return@setNeutralButton
+//                }
+//
+//                // 紀錄正在修改的任務
+//                editingTaskId = taskId
+//
+//                ReminderState.editingTasks.add(taskId)
+//
+//                val intent = Intent(
+//                    this,
+//                    EditActivity::class.java
+//                ).apply {
+//
+//                    putExtra(TASK_EDIT, true)
+//
+//                    putExtra(TASK_ID, taskId)
+//
+//                    putExtra(TASK_NAME, task.task_name)
+//
+//                    putExtra(TASK_CONTENT, task.task_content)
+//
+//                    putExtra(TASK_TIME, task.task_time)
+//                }
+//
+//                reminderEditLauncher.launch(intent)
+//            }
+//
+//
+//            // ==================================
+//            // 負面按鈕：保留任務
+//            // ==================================
+//
+//            .setNegativeButton("保留任務") { _, _ ->
+//
+//                val intent = Intent(
+//                    this,
+//                    ReminderService::class.java
+//                ).apply {
+//
+//                    action = ReminderService.ACTION_DELAY
+//
+//                    putExtra(
+//                        ReminderService.EXTRA_TASK_ID,
+//                        taskId
+//                    )
+//                }
+//
+//                // 清除到期紀錄
+//                ReminderState.expiredTasks.remove(taskId)
+//
+//                // 更新共用倒數時間
+//                ReminderState.remainingTimes[taskId] = task.task_time
+//
+//                // 通知 Service 重新倒數
+//                startService(intent)
+//
+//                onReminderChanged()
+//
+//                Toast.makeText(
+//                    this,
+//                    "已幫你重新倒數",
+//                    Toast.LENGTH_SHORT
+//                ).show()
+//            }
 
 
             // ==================================
