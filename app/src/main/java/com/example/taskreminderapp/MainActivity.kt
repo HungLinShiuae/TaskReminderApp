@@ -148,9 +148,8 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                 ).show()
             }
 
-            // 無論是否同意權限，仍可新增任務
-            val intent = Intent(this, EditActivity::class.java)
-            editTaskLauncher.launch(intent)
+            // 通知權限處理完畢後，再確認定位權限
+            checkLocationPermission()
         }
 
     //接收ReminderService廣播
@@ -170,7 +169,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         //建立定位管理器
         fusedLocationClient =
             LocationServices.getFusedLocationProviderClient(this)
-        checkLocationPermission()
+        // *移除1227_1*，將確認通知權限放在位置權限之前 checkLocationPermission()
         //垂直排列設定
         val linearLayoutManager = LinearLayoutManager(this)
         linearLayoutManager.orientation = LinearLayoutManager.VERTICAL
@@ -289,34 +288,18 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         rv_showTask.adapter = adapter
         //新增任務按鈕
         bt_newTask.setOnClickListener {
-            /* *替換* val intent = Intent(this, EditActivity::class.java)
-            editTaskLauncher.launch(intent)*/
+            val intent = Intent(this, EditActivity::class.java)
+            editTaskLauncher.launch(intent)
 
-            if (Build.VERSION.SDK_INT >= 33 &&
-                ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED &&
-                !hasAskedNotificationPermission
-            ) {
-
-                hasAskedNotificationPermission = true
-
-                notificationPermissionLauncher.launch(
-                    Manifest.permission.POST_NOTIFICATIONS
-                )
-
-            } else {
-
-                val intent = Intent(this, EditActivity::class.java)
-                editTaskLauncher.launch(intent)
-            }
         }
         ReminderNotification.createChannel(this)
 
         updateTimerBox()
 
         handleNotificationIntent(intent)
+
+        // *新增1227_1* App啟動時開始確認權限
+        checkNotificationPermission()
     }
     //將單筆任務傳送至TimerBox
     private fun updateTimerBox() {
@@ -407,8 +390,13 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
     }
     private val weatherRunnable = object : Runnable {
         override fun run() {
+
+            /* *修改1227_1*，由於Runnable在onStart()就會開始執行，有可能在通知權限尚未確認時，又提出定位權限申請，因此改成下方寫法較妥當
             // 重新取得位置並查詢天氣
             checkLocationPermission()
+            */
+            // *新增1227_1* 重新取得位置並查詢天氣，組長的寫法
+            getCurrentLocation()
             // 10分鐘後再次執行
             weatherHandler.postDelayed(
                 this,
@@ -470,7 +458,7 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         updateTimerBox()//更新倒數框
     }
 
-    // *新增1227*，
+    // *新增1227*
     override fun onNewIntent(intent: Intent) {
 
         super.onNewIntent(intent)
@@ -479,6 +467,30 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
         handleNotificationIntent(intent)
     }
+
+    // *新增1227_1*
+    private fun checkNotificationPermission() {
+
+        if (
+            Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+
+            // 尚未取得通知權限
+            notificationPermissionLauncher.launch(
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+
+        } else {
+
+            // 不需要申請通知權限，直接確認定位權限
+            checkLocationPermission()
+        }
+    }
+
     private fun checkLocationPermission() {
 
         val finePermission = ContextCompat.checkSelfPermission(
