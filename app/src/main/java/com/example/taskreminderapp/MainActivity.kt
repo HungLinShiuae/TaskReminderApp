@@ -127,8 +127,10 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
                     )
                     tasks.add(newTask)
                     adapter.notifyItemInserted(tasks.size - 1)
-//                    將新任務交給Service
-//                    sendTaskToService(newTask)
+                    //將新任務交給Service
+                    sendTaskToService(newTask)
+                    selectedTaskId = newTask.task_id
+                    updateTimerBox()
                 }
             }
         }
@@ -174,21 +176,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         val linearLayoutManager = LinearLayoutManager(this)
         linearLayoutManager.orientation = LinearLayoutManager.VERTICAL
         rv_showTask.layoutManager = linearLayoutManager
-
-        /*測試用任務*/
-        val task1 = Task(
-            task_name = "煮雞蛋",
-            task_content = "我看看內容會顯示多長才會被主畫面裁掉",
-            task_time = 25
-        )
-        val task2 = Task(
-            task_name = "收衣服",
-            task_content = "我看看內容會顯示多長才會被主畫面裁掉",
-            task_time = 15
-        )
-        tasks.add(task1)
-        tasks.add(task2)
-
         //容器變數
         adapter = TaskAdapter(
 
@@ -214,56 +201,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
 
                 secTaskLauncher.launch(intent)
             },
-
-//            // ② 長按：暫停／繼續倒數
-//            { item ->
-//
-//                val isPaused =
-//                    item.task_id in ReminderState.pausedTasks
-//
-//                val action = if (isPaused) {
-//                    ReminderService.ACTION_RESUME
-//                } else {
-//                    ReminderService.ACTION_PAUSE
-//                }
-//
-//                val intent = Intent(
-//                    this,
-//                    ReminderService::class.java
-//                ).apply {
-//
-//                    this.action = action
-//
-//                    putExtra(
-//                        ReminderService.EXTRA_TASK_ID,
-//                        item.task_id
-//                    )
-//                }
-//
-//                startService(intent)
-//
-//                if (isPaused) {
-//
-//                    ReminderState.pausedTasks.remove(item.task_id)
-//
-//                    Toast.makeText(
-//                        this,
-//                        "任務已繼續",
-//                        Toast.LENGTH_SHORT
-//                    ).show()
-//
-//                } else {
-//
-//                    ReminderState.pausedTasks.add(item.task_id)
-//
-//                    Toast.makeText(
-//                        this,
-//                        "任務已暫停",
-//                        Toast.LENGTH_SHORT
-//                    ).show()
-//                }
-//            },
-
             // ③ 刪除任務後：清除狀態
             { item ->
 
@@ -311,8 +248,8 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
         val task = tasks.find { it.task_id == selectedTaskId }
 
         if (task == null) {          // 還沒選，或任務已被刪除
-            tvName.text = "請選擇任務"
-            tvContent.text = "短按:查看倒數/長按修改"
+            tvName.text = "長按任務:詳細頁面"
+            tvContent.text = "短按任務:查看倒數"
             tvTime.text = "00:00:00"
             return
         }
@@ -390,11 +327,6 @@ class MainActivity : /* *替換* AppCompatActivity() */ BaseActivity() {
     }
     private val weatherRunnable = object : Runnable {
         override fun run() {
-
-            /* *修改1227_1*，由於Runnable在onStart()就會開始執行，有可能在通知權限尚未確認時，又提出定位權限申請，因此改成下方寫法較妥當
-            // 重新取得位置並查詢天氣
-            checkLocationPermission()
-            */
             // *新增1227_1* 重新取得位置並查詢天氣，組長的寫法
             getCurrentLocation()
             // 10分鐘後再次執行
