@@ -8,11 +8,14 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
+import android.widget.ProgressBar
+
 class TaskAdapter(
     private val data: ArrayList<Task>,
     private val taskClickListener: (Task) -> Unit,       // 短按
     private val taskLongClickListener: (Task) -> Unit,   // 長按
-    private val taskDeletedListener: (Task) -> Unit      // 刪除後通知主畫面
+    private val taskDeletedListener: (Task) -> Unit,      // 刪除後通知主畫面
+    private val playClickListener: (Task) -> Unit        // 播放／暫停
 ) : RecyclerView.Adapter<TaskAdapter.ViewHolder>() {
 
     // ★新增：儲存每個任務目前剩餘秒數
@@ -106,8 +109,26 @@ class TaskAdapter(
     ) {
 
         val item = data[position]
-
         // ★新增：第一次顯示時，使用任務原始設定時間
+
+        val progressBar = holder.itemView.findViewById<ProgressBar>(R.id.pb_adapterProgress)
+        val ivPlay = holder.itemView.findViewById<ImageView>(R.id.iv_adapterPlay)
+
+        // 圓環 = 剩餘時間 / 原定時間
+        val remaining = ReminderState.remainingTimes[item.task_id] ?: item.task_time
+        progressBar.progress = remaining * 100 / item.task_time
+
+        // 有倒數紀錄、沒暫停、沒到期 = 倒數中
+        val running = item.task_id in ReminderState.remainingTimes &&
+                item.task_id !in ReminderState.pausedTasks &&
+                item.task_id !in ReminderState.expiredTasks
+
+        ivPlay.setImageResource(
+            if (running) android.R.drawable.ic_media_pause
+            else android.R.drawable.ic_media_play
+        )
+        ivPlay.setOnClickListener { playClickListener(item) }
+
 
         holder.itemView.setOnLongClickListener {
             taskLongClickListener(item)
